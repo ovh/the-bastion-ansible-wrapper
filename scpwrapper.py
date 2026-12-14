@@ -4,11 +4,14 @@ import getpass
 import os
 import sys
 
-from lib import find_executable, get_hostvars, manage_conf_file
+from lib import find_executable, get_bastion_options, get_hostvars, manage_conf_file
 
 
 def main():
     argv = list(sys.argv[1:])  # Copy
+
+    # bastion vars passed as ssh options (per host from the inventory, see README)
+    argv, bastion_options = get_bastion_options(argv)
 
     bastion_user = None
     bastion_host = None
@@ -51,6 +54,11 @@ def main():
             bastion_host = i.split("=")[1]
         elif "bastion_port" in i.lower():
             bastion_port = i.split("=")[1]
+
+    # the ssh options come after the playbook environment
+    bastion_host = bastion_host or bastion_options["bastion_host"]
+    bastion_port = bastion_port or bastion_options["bastion_port"]
+    bastion_user = bastion_user or bastion_options["bastion_user"]
 
     # read from configuration file
     if not bastion_host or not bastion_port or not bastion_user:

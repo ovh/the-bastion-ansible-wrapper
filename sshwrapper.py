@@ -8,6 +8,7 @@ from lib import (
     awx_get_inventory_file,
     awx_get_vars,
     find_executable,
+    get_bastion_options,
     get_hostvars,
     get_var_within,
     manage_conf_file,
@@ -27,6 +28,9 @@ def main():
     cmd = argv.pop()
     host = argv.pop()
 
+    # bastion vars passed as ssh options (per host from the inventory, see README)
+    argv, bastion_options = get_bastion_options(argv)
+
     # check if bastion_vars are passed as env vars in the playbook
     # may be usefull if the ansible controller manage many bastions
     # example :
@@ -45,6 +49,11 @@ def main():
             bastion_host = i.split("=")[1]
         elif "bastion_port" in i.lower():
             bastion_port = i.split("=")[1]
+
+    # the ssh options come after the playbook environment
+    bastion_host = bastion_host or bastion_options["bastion_host"]
+    bastion_port = bastion_port or bastion_options["bastion_port"]
+    bastion_user = bastion_user or bastion_options["bastion_user"]
 
     # in some cases (AWX in a non containerised environment for instance), the environment is overridden by the job
     # so we are not able to get the BASTION vars

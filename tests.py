@@ -4,6 +4,7 @@ from yaml import dump
 
 from lib import (
     awx_get_inventory_file,
+    get_bastion_options,
     get_bastion_vars,
     get_var_within,
     manage_conf_file,
@@ -133,3 +134,30 @@ def test_get_bastion_vars_not_full():
     host_vars = {"bastion_port": BASTION_PORT, "bastion_user": BASTION_USER}
     bastion_vars = get_bastion_vars(host_vars)
     assert not bastion_vars["bastion_host"]
+
+
+def test_get_bastion_options():
+    argv, bastion_vars = get_bastion_options(
+        [
+            "-o",
+            "User=root",
+            "-o",
+            "BastionHost={}".format(BASTION_HOST),
+            "-oBastionPort={}".format(BASTION_PORT),
+            "-o",
+            "BastionUser={}".format(BASTION_USER),
+            "-q",
+        ]
+    )
+    assert argv == ["-o", "User=root", "-q"]
+    assert bastion_vars == {
+        "bastion_host": BASTION_HOST,
+        "bastion_port": str(BASTION_PORT),
+        "bastion_user": BASTION_USER,
+    }
+
+
+def test_get_bastion_options_none():
+    argv, bastion_vars = get_bastion_options(["-o", "User=root", "-p", "22"])
+    assert argv == ["-o", "User=root", "-p", "22"]
+    assert not any(bastion_vars.values())

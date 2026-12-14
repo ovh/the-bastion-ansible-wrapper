@@ -4,11 +4,14 @@ import getpass
 import os
 import sys
 
-from lib import find_executable, get_hostvars, manage_conf_file
+from lib import find_executable, get_bastion_options, get_hostvars, manage_conf_file
 
 
 def main():
     argv = list(sys.argv[1:])
+
+    # bastion vars passed as ssh options (per host from the inventory, see README)
+    argv, bastion_options = get_bastion_options(argv)
 
     bastion_user = None
     bastion_host = None
@@ -29,8 +32,10 @@ def main():
     sftpcmd = argv.pop()
     host = argv.pop()
 
-    # Playbook environment variables are not pushed to the sftp wrapper
-    # Skipping this source of configuration
+    # Playbook environment variables are not pushed to the sftp wrapper, the ssh options are
+    bastion_host = bastion_host or bastion_options["bastion_host"]
+    bastion_port = bastion_port or bastion_options["bastion_port"]
+    bastion_user = bastion_user or bastion_options["bastion_user"]
 
     # Read from configuration file
     bastion_host, bastion_port, bastion_user = manage_conf_file(
