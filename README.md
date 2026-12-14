@@ -106,10 +106,26 @@ The configuration file is read after checking the environment variables sent in 
 The location of the configuration file can be set with `BASTION_CONFIG_FILE`
 environment variable (defaults to `/etc/ovh/bastion/config.yml`).
 
+## Using vars from ssh options
+
+The wrappers also read the bastion vars from ssh options, which Ansible lets you
+set per host or group in the inventory (`ansible_ssh_extra_args`,
+`ansible_ssh_common_args`). This routes a host through its bastion with no
+environment variable and no playbook change, for `ssh`, `scp` and `sftp` alike:
+
+```yaml
+$ cat group_vars/zone_secure.yml
+ansible_ssh_executable: CHANGE_THIS_PATH_TO_THE_PROPER_ONE/sshwrapper.py
+ansible_ssh_extra_args: -o BastionHost=<your-bastion> -o BastionPort=22 -o BastionUser=<your-bastion-user>
+```
+
+The options are removed from the arguments before the real `ssh` is called.
+
 ## Configuration priority
 
 Source of variables are read in the following order:
 * Ansible playbook `environment`
+* ssh options (`-o BastionHost=...`)
 * configuration file
 * Ansible inventory
 * operating system environment variables

@@ -250,3 +250,44 @@ def get_bastion_vars(host_vars):
         "bastion_port": bastion_port,
         "bastion_user": bastion_user,
     }
+
+
+def get_bastion_options(argv):
+    """Read the bastion vars passed as ssh options and remove them from the arguments
+
+    Ansible sets ssh options per host or group from the inventory
+    (ansible_ssh_extra_args, ansible_ssh_common_args), so this lets an inventory route
+    a host through its bastion with no environment variable and no playbook change:
+    -o BastionHost=my_bastion -o BastionPort=22 -o BastionUser=my_bastion_user
+
+    :param list argv: arguments of the wrapper
+    :return: the arguments without those options, and the bastion vars (None if unset)
+    :rtype: tuple of (list, dict)
+    """
+    keys = {
+        "BastionHost": "bastion_host",
+        "BastionPort": "bastion_port",
+        "BastionUser": "bastion_user",
+    }
+    bastion_vars = {"bastion_host": None, "bastion_port": None, "bastion_user": None}
+    kept = []
+    skip = False
+    for i, e in enumerate(argv):
+        if skip:
+            skip = False
+            continue
+        option = None
+        if e == "-o" and i + 1 < len(argv):
+            option = argv[i + 1]
+            skip = True
+        elif e.startswith("-o") and "=" in e:
+            option = e[2:]
+        key, _, value = (option or "").partition("=")
+        if key in keys:
+            bastion_vars[keys[key]] = value
+            continue
+        if skip:
+            kept.extend([e, argv[i + 1]])
+        else:
+            kept.append(e)
+    return kept, bastion_vars
